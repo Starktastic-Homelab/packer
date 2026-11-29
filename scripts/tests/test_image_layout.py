@@ -184,6 +184,10 @@ class TestImageLayout(unittest.TestCase):
         commands = shell_commands(read("scripts/storage.sh"))
         self.assertLessEqual({"targetcli-fb", "lvm2", "nftables", "prometheus-node-exporter"},
                              installs("scripts/storage.sh"))
+        # Recommends pull node-exporter-collectors -> ipmitool -> openipmi, a unit that fails without IPMI.
+        self.assertIn("apt install -y --no-install-recommends targetcli-fb lvm2 nftables prometheus-node-exporter",
+                      commands)
+        self.assertNotIn("openipmi", installs("scripts/storage.sh"))
         self.assertIn("systemctl enable nftables", commands)
         self.assertIn("apt-mark hold python3-rtslib-fb targetcli-fb", commands)
         # The storage VM carries no compiler: the script fails if one is installed.
@@ -201,7 +205,7 @@ class TestImageLayout(unittest.TestCase):
 
         def at(pred):
             return next(i for i, c in enumerate(commands) if pred(c))
-        install = at(lambda c: c.startswith("apt install -y targetcli-fb lvm2"))
+        install = at(lambda c: c.startswith("apt install ") and " lvm2 " in c)
         edit = at(lambda c: "event_activation = 0" in c and "/etc/lvm/lvm.conf" in c)
         check = at(lambda c: "lvmconfig global/event_activation" in c and "event_activation=0" in c)
         mask = commands.index("systemctl mask lvm2-monitor.service blk-availability.service")

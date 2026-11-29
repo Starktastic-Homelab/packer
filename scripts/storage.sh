@@ -14,7 +14,9 @@ echo 'Updating package lists...'
 apt update
 
 echo 'Installing storage packages...'
-apt install -y targetcli-fb lvm2 nftables prometheus-node-exporter
+# No Recommends: node-exporter-collectors -> ipmitool -> openipmi fails at every boot (no IPMI), and nothing
+# reads the collectors' textfiles or thin-provisioning-tools here.
+apt install -y --no-install-recommends targetcli-fb lvm2 nftables prometheus-node-exporter
 
 # Debian ships nftables disabled; the storage role only ever reloads it.
 systemctl enable nftables
