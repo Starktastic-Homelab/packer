@@ -25,8 +25,13 @@
   ],
   "packageRules": [
     {
-      "matchDatasources": ["github-releases"],
-      "groupName": "packer-plugins"
+      "description": "Packer and its plugins (the custom regex manager's github-tags deps; Actions use github-tags too, hence the manager match) move in one PR, since each merge is one template build.",
+      "matchManagers": ["custom.regex"],
+      "matchDatasources": ["github-tags"],
+      "groupName": "packer template",
+      "prBodyNotes": [
+        "**Merging builds a new template** (`build.yml` on push to `main`), publishes a release and opens a terraform manifest PR that replaces every k3s VM. Merge only when a rebuild is wanted; the terraform PR then needs its own review and merge."
+      ]
     },
     {
       "description": "The guest image runs Debian 13 (kernel 6.12), which only the 2025.12.10.x maintenance line of i915-sriov-dkms supports (6.12-6.18); the newest releases require 6.17+, and the older 2026.03.05.x backport line no longer builds on Debian 6.12.113+. Keep Renovate on that line, and let the i915-compat workflow validate the proposed pair against upstream release metadata regardless. When Debian's kernel series moves, widen this together with i915_sriov_kernel_series in debian.auto.pkrvars.hcl.",
@@ -34,6 +39,13 @@
       "matchPackageNames": ["strongtz/i915-sriov-dkms"],
       "allowedVersions": "/^2025\\.12\\.10\\./",
       "groupName": "i915-sriov-dkms"
+    },
+    {
+      "description": "Workflow-only updates need no template build, but build.yml runs on every push to main that is not README.md or renovate.json.",
+      "matchManagers": ["github-actions"],
+      "prBodyNotes": [
+        "**Squash-merge with `[skip ci]` in the commit subject.** A plain merge pushes a workflow change to `main`, which builds a new template and opens a terraform PR that replaces every k3s VM. The PR's own checks still run."
+      ]
     }
   ]
 }
