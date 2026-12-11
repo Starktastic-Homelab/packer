@@ -10,9 +10,10 @@ packer → terraform → ansible → apps; the system overview is `../CLAUDE.md`
   first (`packer build -force -only=...`), then k3s and storage, replacing templates 900, 901 and 902. The k3s
   job publishes a GitHub release, and one `packer-build-<run>` PR in `terraform` merges every built
   template's entry (k3s, storage) into terraform's manifest by name (`scripts/merge-manifest.sh`); a failed
-  build keeps its old entry. Only
-  `README.md` and `renovate.json` are path-ignored, so docs-only commits (including this file) need `[skip ci]`
-  in the subject.
+  build keeps its old entry. Markdown files
+  (`**/*.md`, including this file), `docs/**` and `renovate.json` are path-ignored, so docs-only commits build
+  nothing; a commit that also touches anything else builds. PRs still run `validate.yml` on docs
+  (`test_image_layout.py` reads them).
 - `format.yml` pushes "style: apply automatic formatting" commits to PR branches; pull before pushing.
 - `check-debian-iso.yml` runs weekly and opens `update-debian-iso-*` PRs.
 

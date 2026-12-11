@@ -34,7 +34,7 @@ Nothing downstream moves until a person merges it. The
   <img src="docs/diagrams/build-pipeline.svg" alt="Build pipeline: the base job boots the Debian installer in VM 900, installs from a preseed served on port 8000, runs base.sh, adds the cloud-init configuration and seals template 900 with seal.sh. The k3s and storage jobs then clone it in parallel: k3s.sh with its two build gates makes template 901, storage.sh makes template 902, and seal.sh seals each. The k3s manifest feeds a GitHub release, and one pull request in terraform carries the k3s and storage entries.">
 </p>
 
-`build.yml` runs on every push to `main` and by hand; a push that touches only `README.md` or
+`build.yml` runs on every push to `main` and by hand; a push that touches only Markdown files, `docs/` or
 `renovate.json` is skipped. Its three build jobs use the self-hosted runner, because Packer talks to the
 Proxmox API. The `base` job runs first: the Debian installer in the new VM fetches its answers from
 Packer's HTTP server on port 8000. The `k3s` and `storage` jobs then run in parallel, each cloning
@@ -184,8 +184,8 @@ packer build -force -only='proxmox-clone.storage' .
   a new image, the checker's command line and exit codes, applying the required status checks, and
   moving the guest to a newer driver line.
 - [Security policy](SECURITY.md): how to report a vulnerability.
-- Documentation changes outside `README.md` still start a build when they reach `main`. Put `[skip ci]`
-  in the subject of the commit that lands there (for a pull request, the squash subject) to avoid one.
+- A push to `main` that changes only Markdown files and `docs/` builds nothing. Pull requests still run
+  `validate.yml` on documentation changes.
 
 ---
 
