@@ -252,6 +252,17 @@ class TestImageLayout(unittest.TestCase):
         for test in ("test_image_layout.py", "test_merge_manifest.py"):
             self.assertIn(f"python3 scripts/tests/{test}", read(".github/workflows/validate.yml"))
 
+    def test_docs_only_push_builds_nothing(self):
+        def ignored(name, event):
+            block = re.search(rf"(?m)^  {event}:\n(?:    .*\n)*?    paths-ignore:\n((?:      - .*\n)+)",
+                              read(f".github/workflows/{name}"))
+            return re.findall(r"- '([^']*)'", block.group(1)) if block else []
+        build = ignored("build.yml", "push")
+        self.assertEqual(build, ["**/*.md", "docs/**", "renovate.json"])
+        # Pull requests still run validate.yml on docs: test_docs_name_current_files reads them.
+        for path in ("**/*.md", "docs/**"):
+            self.assertNotIn(path, ignored("validate.yml", "pull_request"))
+
     def test_pkrvars_keys_unchanged(self):
         text = read("debian.auto.pkrvars.hcl")
         self.assertEqual(
