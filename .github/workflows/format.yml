@@ -34,7 +34,7 @@ jobs:
       # the action fetch a redirect from github.com with no error handler, so a
       # dropped connection crashes the job.
       - name: Setup shfmt
-        uses: mfinelli/setup-shfmt@v4.0.1
+        uses: mfinelli/setup-shfmt@v5.0.0
         with:
           shfmt-version: 3.13.1
 
