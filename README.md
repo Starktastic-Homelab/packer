@@ -98,7 +98,8 @@ has no path filter, so its job can be a required status check.
 
 The guest pin comes from `debian.auto.pkrvars.hcl` in the pull request. The host pin is read from the
 `main` branch of [ansible](https://github.com/Starktastic-Homelab/ansible): the release from
-`group_vars/proxmox_hosts/i915_sriov.yml` and the pinned kernel from `roles/i915_sriov/defaults/main.yml`.
+`group_vars/proxmox_hosts/i915_sriov.yml`, and the pinned kernel from the same file (falling back to
+`roles/i915_sriov/defaults/main.yml`, where it lived before).
 ansible carries a byte-identical copy of `scripts/i915_compat.py` and runs it the other way round,
 reading the guest pin from this repository.
 
