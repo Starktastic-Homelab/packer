@@ -53,22 +53,15 @@ jobs:
           BASE="https://raw.githubusercontent.com/Starktastic-Homelab/ansible/main"
           DRIVER=$(curl -fsSL "$BASE/group_vars/proxmox_hosts/i915_sriov.yml" |
             grep -oP '^i915_sriov_version:\s*"\K[0-9][0-9.]*' || true)
-          # The pin lives next to the driver version; role defaults is where it lived before.
-          SOURCE=group_vars
           KERNEL=$(curl -fsSL "$BASE/group_vars/proxmox_hosts/i915_sriov.yml" |
             grep -oP '^i915_sriov_pinned_kernel:\s*"\K[0-9][0-9A-Za-z.+-]*' || true)
-          if [[ -z "$KERNEL" ]]; then
-            SOURCE="role defaults"
-            KERNEL=$(curl -fsSL "$BASE/roles/i915_sriov/defaults/main.yml" |
-              grep -oP '^i915_sriov_pinned_kernel:\s*"\K[0-9][0-9A-Za-z.+-]*' || true)
-          fi
           if [[ -z "$DRIVER" || -z "$KERNEL" ]]; then
             echo "::error::Could not read the host driver/pinned kernel from the ansible repo (failing closed)"
             exit 1
           fi
           echo "driver=$DRIVER" >> "$GITHUB_OUTPUT"
           echo "kernel=$KERNEL" >> "$GITHUB_OUTPUT"
-          echo "Host: driver $DRIVER on kernel $KERNEL (from $SOURCE)"
+          echo "Host: driver $DRIVER on kernel $KERNEL"
 
       - name: Check upstream metadata and known-bad policy
         id: check
