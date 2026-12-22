@@ -16,7 +16,9 @@ apt update
 echo 'Installing storage packages...'
 # No Recommends: node-exporter-collectors -> ipmitool -> openipmi fails at every boot (no IPMI), and nothing
 # reads the collectors' textfiles or thin-provisioning-tools here.
-apt install -y --no-install-recommends targetcli-fb lvm2 nftables prometheus-node-exporter
+# restic and python3-apt: ansible's storage_vm role finds /usr/bin/restic and its apt task needs python3-apt, so a
+# fresh storage root needs no apt download before its first export.
+apt install -y --no-install-recommends targetcli-fb lvm2 nftables prometheus-node-exporter restic python3-apt
 
 # Debian ships nftables disabled; the storage role only ever reloads it.
 systemctl enable nftables
@@ -61,5 +63,9 @@ for pkg in build-essential gcc; do
     exit 1
   fi
 done
+
+# A broken restic package fails the build here, not the first backup. A bare command: set -e does not stop on the
+# left side of &&.
+/usr/bin/restic version
 
 echo 'Storage script completed successfully!'
