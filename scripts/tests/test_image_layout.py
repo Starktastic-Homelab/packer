@@ -182,17 +182,21 @@ class TestImageLayout(unittest.TestCase):
 
     def test_storage_script(self):
         commands = shell_commands(read("scripts/storage.sh"))
-        self.assertLessEqual({"targetcli-fb", "lvm2", "nftables", "prometheus-node-exporter"},
+        self.assertLessEqual({"targetcli-fb", "lvm2", "nftables", "prometheus-node-exporter", "restic", "python3-apt"},
                              installs("scripts/storage.sh"))
         # Recommends pull node-exporter-collectors -> ipmitool -> openipmi, a unit that fails without IPMI.
-        self.assertIn("apt install -y --no-install-recommends targetcli-fb lvm2 nftables prometheus-node-exporter",
-                      commands)
+        self.assertIn("apt install -y --no-install-recommends targetcli-fb lvm2 nftables prometheus-node-exporter"
+                      " restic python3-apt", commands)
         self.assertNotIn("openipmi", installs("scripts/storage.sh"))
         self.assertIn("systemctl enable nftables", commands)
         self.assertIn("apt-mark hold python3-rtslib-fb targetcli-fb", commands)
         # The storage VM carries no compiler: the script fails if one is installed.
         loop = commands.index("for pkg in build-essential gcc; do")
         self.assertIn("exit 1", commands[loop:commands.index("done", loop)])
+        # A broken restic package fails the build, not the first backup. A bare command: set -e does not stop on
+        # the left side of &&. After autoremove: it runs the binary the image keeps.
+        self.assertIn("/usr/bin/restic version", commands)
+        self.assertLess(commands.index("apt autoremove -y"), commands.index("/usr/bin/restic version"))
 
     def test_storage_image_has_no_targetctl_dropin(self):
         # Ansible's storage_vm role owns the targetctl drop-in, network ordering included.
