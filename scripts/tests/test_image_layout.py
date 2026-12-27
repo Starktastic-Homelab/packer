@@ -235,7 +235,8 @@ class TestImageLayout(unittest.TestCase):
         build = read("build-boot-test.pkr.hcl")
         for key, value in (("name", '"boot-test"'), ("clone_vm_id", "var.storage_vm_id"),
                            ("vm_id", "var.boot_test_vm_id"), ("vm_name", '"${var.vm_name_prefix}-boot-test"'),
-                           ("script", '"scripts/boot-test.sh"'), ("keep_input_artifact", "false")):
+                           ("script", '"scripts/boot-test.sh"'),
+                           ("timeout", '"10m"'), ("keep_input_artifact", "false")):
             self.assertRegex(build, setting(key, value))
         self.assertIn('post-processor "artifice"', build)  # packer then deletes the clone of a green test
         self.assertNotIn('post-processor "manifest"', build)  # it must never become a manifest entry
@@ -247,6 +248,7 @@ class TestImageLayout(unittest.TestCase):
                                             "id: get-manifest")]
         self.assertEqual(order, sorted(order))  # a red test fails the job before its manifest is handed on
         self.assertNotIn("continue-on-error", storage)
+        self.assertIn("timeout-minutes: 35\n", storage)  # above packer's own limits, so packer deletes the clone
 
     def test_build_workflow_order(self):
         text = read(".github/workflows/build.yml")

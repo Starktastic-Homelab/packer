@@ -103,7 +103,7 @@ jobs:
 
       # Before the manifest: a red test fails the job, and push-manifest then keeps terraform's old storage entry.
       - name: Boot-test the storage template
-        timeout-minutes: 20
+        timeout-minutes: 35
         env:
           PKR_VAR_proxmox_api_url: ${{ vars.PROXMOX_API_URL }}
           PKR_VAR_proxmox_api_token_id: ${{ secrets.PROXMOX_API_TOKEN_ID }}

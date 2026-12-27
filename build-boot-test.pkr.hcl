@@ -9,7 +9,9 @@ build {
     template_description = "Boot test of the storage template; safe to delete"
   }
 
+  # The timeout stays below the CI step's, so packer itself ends a hung test and deletes the clone.
   provisioner "shell" {
+    timeout         = "10m"
     execute_command = "sudo env {{ .Vars }} bash '{{ .Path }}'"
     script          = "scripts/boot-test.sh"
   }

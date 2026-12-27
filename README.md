@@ -122,7 +122,7 @@ so re-decide it with any host or guest driver change, and test OpenCL too.
 | Path | What it is |
 |---|---|
 | `source-base.pkr.hcl` | The `proxmox-iso.base` source: Proxmox API, build VM hardware, ISO, boot command, preseed |
-| `source-clone.pkr.hcl` | The `proxmox-clone` source both clones share, cloned from the base; each clone build names it `k3s` or `storage` (`proxmox-clone.k3s`, `proxmox-clone.storage`) and sets its VM ID, name and description |
+| `source-clone.pkr.hcl` | The `proxmox-clone` source that the k3s, storage and boot test builds share; each build names it (`proxmox-clone.k3s`, `proxmox-clone.storage`, `proxmox-clone.boot-test`) and sets what it clones, its VM ID, name and description |
 | `build-base.pkr.hcl`, `build-k3s.pkr.hcl`, `build-storage.pkr.hcl` | Each template's provisioners in order and its `manifest` post-processor |
 | `build-boot-test.pkr.hcl`, `scripts/boot-test.sh` | The boot test of the storage template: a clone that is checked and deleted |
 | `config.pkr.hcl` | The Proxmox plugin pin, the template list (role to VM ID), the template names and release tags |
@@ -142,7 +142,7 @@ so re-decide it with any host or guest driver change, and test OpenCL too.
 | Workflow | Runs on | What it does |
 |---|---|---|
 | `build.yml` | push to `main`, manual | Builds the base, then the k3s and storage templates on the self-hosted runner, publishes a release, opens the manifest pull request in terraform |
-| `validate.yml` | pull request | Runs the image layout and manifest merge tests, `packer init` and `packer validate`; skipped when only `README.md` or `renovate.json` changed |
+| `validate.yml` | pull request | Runs the image layout, manifest merge and boot test tests, `packer init` and `packer validate`; skipped when only `README.md` or `renovate.json` changed |
 | `i915-compat.yml` | every pull request, manual | Runs the checker's tests, then checks the guest pin against the host pin in ansible and comments the report |
 | `format.yml` | pull request, manual | Runs `packer fmt`, Prettier, shfmt and shellcheck, and commits the formatting to the branch |
 | `check-debian-iso.yml` | Fridays 09:00 UTC, manual | Opens a pull request that bumps the ISO pin when Debian publishes a new netinst ISO |

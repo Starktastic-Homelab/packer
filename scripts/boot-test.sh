@@ -2,7 +2,9 @@
 # Checks a freshly booted clone of the storage template (build-boot-test.pkr.hcl). Runs as root, changes nothing that
 # outlives the clone. Every check runs; exit 1 and one "FAILED: <check>" line for each that did not pass.
 
-root=${BOOT_TEST_ROOT:-} # a path prefix, for scripts/tests/test_boot_test.py only
+# Both are set by scripts/tests/test_boot_test.py only: a path prefix, and the seconds one check may take.
+export root=${BOOT_TEST_ROOT:-}
+limit=${BOOT_TEST_TIMEOUT:-300}
 
 checks=(
   cloud-init system dns kernel no-upgrade
@@ -10,11 +12,19 @@ checks=(
   nftables targetctl iscsi-target
 )
 
+# shellcheck disable=SC2329 # the loop below calls it through `bash -c`
 check() {
   case $1 in
-    cloud-init) timeout 300 cloud-init status --wait ;;
+    # Exit 2 is done with recoverable errors. Every clone has one: Proxmox writes the deprecated `user: <name>`.
+    cloud-init)
+      cloud-init status --wait >/dev/null || [ $? -eq 2 ] || {
+        cloud-init status --long
+        return 1
+      }
+      cloud-init status --long || [ $? -eq 2 ]
+      ;;
     system)
-      [ "$(timeout 120 systemctl is-system-running --wait)" = running ] || {
+      [ "$(systemctl is-system-running --wait)" = running ] || {
         systemctl --failed --no-legend --plain
         return 1
       }
@@ -25,26 +35,34 @@ check() {
     # Proxmox writes the line unless ciupgrade is 0. A missing file fails too.
     no-upgrade)
       local data=$root/var/lib/cloud/instance/user-data.txt
-      [ -s "$data" ] && ! grep -q '^package_upgrade: true' "$data"
+      [ -s "$data" ] || return 1
+      grep -q '^package_upgrade: true' "$data"
+      [ $? -eq 1 ] # 1 is "no such line"; anything else is a broken grep
       ;;
     lvm-activation) [ "$(lvmconfig --type full global/event_activation)" = event_activation=0 ] ;;
     lvm-units)
       [ "$(systemctl is-enabled lvm2-monitor.service)" = masked ] &&
         [ "$(systemctl is-enabled blk-availability.service)" = masked ]
       ;;
-    lvm-online) [ -z "$(find "$root/run/lvm/vgs_online" "$root/run/lvm/pvs_online" -mindepth 1 2>/dev/null)" ] ;;
+    lvm-online)
+      local online
+      online=$(find "$root/run/lvm/vgs_online" "$root/run/lvm/pvs_online" -mindepth 1 2>/dev/null)
+      [ $? -le 1 ] && [ -z "$online" ] # 1 is "no such directory"
+      ;;
     holds) [ "$(apt-mark showhold | grep -cxE 'lvm2|python3-rtslib-fb|targetcli-fb')" = 3 ] ;;
     nftables) [ "$(systemctl is-enabled nftables)" = enabled ] ;;
     targetctl) [ "$(systemctl is-active rtslib-fb-targetctl)" = active ] ;;
     # The running kernel must have the target's modules.
-    iscsi-target) modprobe iscsi_target_mod && modprobe target_core_iblock && timeout 60 targetcli ls ;;
+    iscsi-target) modprobe iscsi_target_mod && modprobe target_core_iblock && targetcli ls ;;
     *) return 1 ;;
   esac
 }
 
+export -f check
+
 failed=0
 for name in "${checks[@]}"; do
-  if check "$name"; then
+  if timeout -k 10 "$limit" bash -c "check $name"; then
     echo "ok: $name"
   else
     echo "FAILED: $name"

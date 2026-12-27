@@ -63,9 +63,10 @@ class BootTest(unittest.TestCase):
         self.assertIn(good, GOOD["systemctl"])
         self.fake("systemctl", GOOD["systemctl"].replace(good, bad))
 
-    def check(self, *failed):
+    def check(self, *failed, limit="30"):
         done = subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True, timeout=60,
-                              env={"PATH": f"{self.bin}:{os.environ['PATH']}", "BOOT_TEST_ROOT": str(self.root)})
+                              env={"PATH": f"{self.bin}:{os.environ['PATH']}", "BOOT_TEST_ROOT": str(self.root),
+                                   "BOOT_TEST_TIMEOUT": limit})
         self.assertEqual(re.findall(r"(?m)^FAILED: (.*)$", done.stdout), list(failed), done.stdout + done.stderr)
         self.assertEqual(done.returncode, 1 if failed else 0)
         return done.stdout
@@ -77,7 +78,6 @@ class BootTest(unittest.TestCase):
         modprobe = '[ "$1" != %s ]'
         cases = [
             ("cloud-init", lambda: self.fake("cloud-init", "echo status: error; exit 1")),
-            ("cloud-init", lambda: self.fake("cloud-init", "echo status: done; exit 2")),
             ("system", lambda: self.systemctl("echo running", "echo degraded; exit 1")),
             ("dns", lambda: self.fake("getent", "exit 2")),
             ("kernel", lambda: self.fake("uname", "echo 6.12.99-amd64")),
@@ -117,10 +117,25 @@ class BootTest(unittest.TestCase):
         (self.bin / "targetcli").unlink()
         self.check("iscsi-target")
 
-    def test_waits_are_bounded(self):
-        script = SCRIPT.read_text()
-        for command in ("cloud-init status --wait", "systemctl is-system-running --wait", "targetcli ls"):
-            self.assertRegex(script, r"timeout \d+ " + command)
+    def test_a_broken_tool_is_not_an_empty_answer(self):
+        self.fake("grep", "exit 127")
+        self.check("no-upgrade", "holds")
+        self.setUp()
+        self.fake("find", "exit 127")
+        self.check("lvm-online")
+
+    def test_a_hung_check_is_named_and_the_rest_still_run(self):
+        self.fake("lvmconfig", "exec sleep 100")
+        self.fake("apt-mark", "exit 0")
+        self.check("lvm-activation", "holds", limit="2")
+
+    def test_recoverable_cloud_init_errors_pass_and_are_shown(self):
+        # Proxmox writes `user: <name>`, which cloud-init calls deprecated: exit 2 on every good clone.
+        self.fake("cloud-init", """case "$*" in
+  "status --wait") exit 2 ;;
+  "status --long") echo DEPRECATED; exit 2 ;;
+esac""")
+        self.assertIn("DEPRECATED", self.check())
 
     def test_no_upgrade_line_passes(self):
         self.user_data("")

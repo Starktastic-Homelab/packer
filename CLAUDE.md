@@ -59,8 +59,9 @@ what couldn't. "Validated" is not "built": only a real build proves the image, a
 - `seal.sh` runs last in every build and needs `skip_clean = true`: it deletes the user Packer is logged in as.
 - The clone source sets only `ssh_username`, so the plugin injects an ephemeral key through cloud-init. It must
   repeat the hardware settings: `proxmox-clone` re-applies its own (defaults otherwise).
-- `-force` deletes whatever VM holds 900, 901, 902 or 903 (the boot test's clone); confirm those IDs are free
-  before a first build.
+- `-force` deletes the template that holds 900, 901 or 902. It refuses a plain VM ("not a template"), so a boot test
+  that was cut off (job cancelled, runner gone) leaves VM 903 behind and turns every later storage job red: stop and
+  destroy 903 by hand. Confirm that 903 is free before a first build.
 - After a red boot test, template 902 is the bad image and terraform's manifest still names the old one, so
   terraform's clone check refuses to create the storage VM until a green build's PR merges.
 - restic and `python3-apt` are in the storage image (`scripts/storage.sh`), so a fresh storage root needs no apt
