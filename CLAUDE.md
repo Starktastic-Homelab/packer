@@ -58,6 +58,9 @@ what couldn't. "Validated" is not "built": only a real build proves the image, a
 - The clone source sets only `ssh_username`, so the plugin injects an ephemeral key through cloud-init. It must
   repeat the hardware settings: `proxmox-clone` re-applies its own (defaults otherwise).
 - `-force` deletes whatever VM holds 900, 901 or 902; confirm those IDs are free before a first build.
+- restic and `python3-apt` are in the storage image (`scripts/storage.sh`), so a fresh storage root needs no apt
+  download before its first export: ansible's `storage_vm` role finds restic at `/usr/bin/restic` and installs it
+  only when an older image lacks it. The build runs `/usr/bin/restic version` and fails on a broken package.
 - The manifest `git_tag` is regex-derived from `vm_name` (`local.git_tag` in `config.pkr.hcl`); changing
   the `vm_name` format breaks release tagging.
 - The ISO comes from Debian `release/current/`: after a point release the pinned ISO disappears and builds
