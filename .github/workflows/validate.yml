@@ -24,10 +24,11 @@ jobs:
         with:
           version: latest
 
-      - name: Test image layout and manifest merge
+      - name: Test image layout, manifest merge and boot test
         run: |
           python3 scripts/tests/test_image_layout.py
           python3 scripts/tests/test_merge_manifest.py
+          python3 scripts/tests/test_boot_test.py
 
       - name: Validate
         env:

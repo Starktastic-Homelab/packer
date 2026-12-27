@@ -28,6 +28,7 @@ PKR_VAR_proxmox_api_token_id=id PKR_VAR_proxmox_api_token_secret=secret \
 python3 scripts/tests/test_i915_compat.py    # offline; I915_COMPAT_LIVE=1 adds a live GitHub test
 python3 scripts/tests/test_image_layout.py   # offline; pins the three-image layout
 python3 scripts/tests/test_merge_manifest.py # offline; needs bash and jq
+python3 scripts/tests/test_boot_test.py      # offline; scripts/boot-test.sh against fake commands
 shellcheck scripts/*.sh
 shfmt -i 2 -ci -s -d scripts/
 pre-commit run --files <changed files>       # the packer-fmt hook rewrites the whole repo
