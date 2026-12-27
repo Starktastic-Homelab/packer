@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1180" viewBox="0 0 1100 1180" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1236" viewBox="0 0 1100 1236" role="img" aria-labelledby="t d">
   <title id="t">Build pipeline: three templates and one manifest pull request in terraform</title>
-  <desc id="d">build.yml runs three packer build jobs on the self-hosted runner. The base job comes first, in five steps: the proxmox-iso.base source boots the Debian 13 netinst ISO in VM 900 on Proxmox; http/preseed.cfg.tmpl, served over HTTP on port 8000, installs Debian unattended; scripts/base.sh upgrades the system, installs cloud-init and moves to netplan; the cloud-init directory is copied to /etc/cloud; scripts/seal.sh resets the identity and removes the builder user. The result is template 900 (base). The k3s and storage jobs then run in parallel, each cloning template 900 with proxmox-clone. The k3s job clones it into VM 901 and runs scripts/k3s.sh: a kernel-series gate, the DKMS driver install, a DKMS status gate, the GRUB command line and the ModemManager purge, then scripts/seal.sh, giving template 901 (k3s). The storage job clones it into VM 902 and runs scripts/storage.sh: targetcli-fb, LVM with stock activation off, nftables and the node exporter, then scripts/seal.sh, giving template 902 (storage). Each manifest post-processor writes packer-manifest.json. After k3s, create-release publishes a GitHub release. After k3s and storage, push-manifest opens one pull request packer-build-run in terraform with every built template's entry, k3s and storage, merged by name by scripts/merge-manifest.sh; a failed build keeps its old entry. A person merges the pull request.</desc>
+  <desc id="d">build.yml runs three packer build jobs on the self-hosted runner. The base job comes first, in five steps: the proxmox-iso.base source boots the Debian 13 netinst ISO in VM 900 on Proxmox; http/preseed.cfg.tmpl, served over HTTP on port 8000, installs Debian unattended; scripts/base.sh upgrades the system, installs cloud-init and moves to netplan; the cloud-init directory is copied to /etc/cloud; scripts/seal.sh resets the identity and removes the builder user. The result is template 900 (base). The k3s and storage jobs then run in parallel, each cloning template 900 with proxmox-clone. The k3s job clones it into VM 901 and runs scripts/k3s.sh: a kernel-series gate, the DKMS driver install, a DKMS status gate, the GRUB command line and the ModemManager purge, then scripts/seal.sh, giving template 901 (k3s). The storage job clones it into VM 902 and runs scripts/storage.sh: targetcli-fb, LVM with stock activation off, nftables and the node exporter, then scripts/seal.sh, giving template 902 (storage); scripts/boot-test.sh then boots that template once as VM 903 and deletes the clone, and a red test stops the storage entry from reaching terraform. Each manifest post-processor writes packer-manifest.json. After k3s, create-release publishes a GitHub release. After k3s and storage, push-manifest opens one pull request packer-build-run in terraform with every built template's entry, k3s and storage, merged by name by scripts/merge-manifest.sh; a failed build keeps its old entry. A person merges the pull request.</desc>
   <defs>
     <radialGradient id="ga"><stop offset="0" stop-color="#3B82F6" stop-opacity=".55"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
     <radialGradient id="gb"><stop offset="0" stop-color="#6366F1" stop-opacity=".45"/><stop offset="1" stop-color="#6366F1" stop-opacity="0"/></radialGradient>
@@ -12,7 +12,7 @@
     <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3B82F6" stop-opacity=".5"/><stop offset="1" stop-color="#3B82F6" stop-opacity="0"/></radialGradient>
     <linearGradient id="st" gradientUnits="userSpaceOnUse" x1="12" y1="8" x2="36" y2="42"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#93C5FD"/><stop offset=".75" stop-color="#3B82F6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
     <linearGradient id="wm" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="182" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#93C5FD"/><stop offset="1" stop-color="#67E8F9"/></linearGradient>
-    <clipPath id="clip"><rect width="1100" height="1180" rx="28"/></clipPath>
+    <clipPath id="clip"><rect width="1100" height="1236" rx="28"/></clipPath>
     <symbol id="i-terraform" viewBox="0 0 128 128"><g fill-rule="evenodd"><path d="M77.941 44.5v36.836L46.324 62.918V26.082zm0 0" fill="#5c4ee5"/><path d="M81.41 81.336l31.633-18.418V26.082L81.41 44.5zm0 0" fill="#4040b2"/><path d="M11.242 42.36L42.86 60.776V23.941L11.242 5.523zm0 0M77.941 85.375L46.324 66.957v36.82l31.617 18.418zm0 0" fill="#5c4ee5"/></g></symbol>
   </defs>
   <style>
@@ -96,7 +96,7 @@
       .heret { fill: #1E3A8A; }
     }
   </style>
-  <g clip-path="url(#clip)"><rect class="panel" width="1100" height="1180"/><g class="blob"><ellipse cx="957" cy="82.6" rx="429" ry="590" fill="url(#ga)"/><ellipse cx="110" cy="1144.6" rx="429" ry="590" fill="url(#gb)"/><ellipse cx="759" cy="1262.6" rx="385" ry="472" fill="url(#gc)"/></g></g>
+  <g clip-path="url(#clip)"><rect class="panel" width="1100" height="1236"/><g class="blob"><ellipse cx="957" cy="82.6" rx="429" ry="590" fill="url(#ga)"/><ellipse cx="110" cy="1144.6" rx="429" ry="590" fill="url(#gb)"/><ellipse cx="759" cy="1262.6" rx="385" ry="472" fill="url(#gc)"/></g></g>
 
   <text class="acc" x="40" y="52" font-size="14" font-weight="700" letter-spacing="3">BUILD PIPELINE</text>
   <text class="t1" x="40" y="86" font-size="26" font-weight="800">Bake three templates, ship one manifest</text>
@@ -190,7 +190,7 @@
   <rect class="wf" x="278" y="887" width="222" height="28" rx="8"/><text class="wft mono" x="288" y="905.55" font-size="13">post-processor "manifest"</text>
 
   <!-- job 3: storage -->
-  <rect class="lane" x="570" y="540" width="500" height="394" rx="20"/><rect class="rim" x="570.5" y="540.5" width="499" height="393" rx="19.5"/>
+  <rect class="lane" x="570" y="540" width="500" height="450" rx="20"/><rect class="rim" x="570.5" y="540.5" width="499" height="449" rx="19.5"/>
   <rect class="wf" x="586" y="554" width="106" height="28" rx="8"/><text class="wft mono" x="596" y="572.55" font-size="13">storage</text><circle class="dot" cx="680" cy="568" r="3.5"/>
   <text class="t2" x="706" y="572.5" font-size="13.5">needs base; <tspan class="t1 mono" font-size="13">-only='proxmox-clone.storage'</tspan></text>
   <path class="rule" d="M586 596H1054"/>
@@ -225,10 +225,15 @@
   <rect class="wf" x="814" y="887" width="222" height="28" rx="8"/><text class="wft mono" x="824" y="905.55" font-size="13">post-processor "manifest"</text>
 
   <!-- manifests to terraform -->
-  <path class="edge" d="M389 915V974"/><path class="flow" d="M389 915V974"/><path class="head" d="M389 984l-5.5 -10h11.0z"/>
-  <path class="edge" d="M925 915V974"/><path class="flow" d="M925 915V974"/><path class="head" d="M925 984l-5.5 -10h11.0z"/>
+  <path class="edge" d="M389 915V1030"/><path class="flow" d="M389 915V1030"/><path class="head" d="M389 1040l-5.5 -10h11.0z"/>
+  <path class="edge" d="M925 915V934"/><path class="flow" d="M925 915V934"/><path class="head" d="M925 944l-5.5 -10h11.0z"/>
+  <rect class="wf" x="814" y="944" width="222" height="28" rx="8"/><text class="wft mono" x="824" y="962.55" font-size="13">scripts/boot-test.sh</text>
+  <text class="t2" x="586" y="955" font-size="12.5">Boot the template once as VM 903,</text>
+  <text class="t2" x="586" y="972" font-size="12.5">then delete it</text>
+  <path class="edge" d="M925 972V1030"/><path class="flow" d="M925 972V1030"/><path class="head" d="M925 1040l-5.5 -10h11.0z"/>
   <rect class="pill" x="289" y="936" width="200" height="28" rx="14"/><text class="pillt mono" x="389" y="954.86" font-size="13.5" text-anchor="middle">packer-manifest.json</text>
 
+  <g transform="translate(0 56)">
   <rect class="card" x="30" y="984" width="500" height="126" rx="20"/><rect class="rim" x="30.5" y="984.5" width="499" height="125" rx="19.5"/>
   <rect class="wf" x="46" y="1000" width="150" height="28" rx="8"/><text class="wft mono" x="56" y="1018.55" font-size="13">create-release</text>
   <path class="edge" d="M198 1014H214"/><path class="flow" d="M198 1014H214"/><path class="head" d="M223 1014l-10 -5.5v11.0z"/>
@@ -248,4 +253,5 @@
   <path class="gate" d="M40 1144H84"/>
   <rect class="hum" x="92" y="1130" width="208" height="28" rx="14"/><text class="humt" x="196" y="1148.68" font-size="13" text-anchor="middle">a person merges it</text>
   <text class="t3" x="314" y="1148.5" font-size="12.5">Nothing downstream runs until the pull request is merged. Only the three build jobs use the self-hosted runner.</text>
+  </g>
 </svg>

@@ -31,7 +31,7 @@ Nothing downstream moves until a person merges it. The
 ### The build pipeline
 
 <p align="center">
-  <img src="docs/diagrams/build-pipeline.svg" alt="Build pipeline: the base job boots the Debian installer in VM 900, installs from a preseed served on port 8000, runs base.sh, adds the cloud-init configuration and seals template 900 with seal.sh. The k3s and storage jobs then clone it, one after the other on the single runner: k3s.sh with its two build gates makes template 901, storage.sh makes template 902, and seal.sh seals each. The k3s manifest feeds a GitHub release, and one pull request in terraform carries the k3s and storage entries.">
+  <img src="docs/diagrams/build-pipeline.svg" alt="Build pipeline: the base job boots the Debian installer in VM 900, installs from a preseed served on port 8000, runs base.sh, adds the cloud-init configuration and seals template 900 with seal.sh. The k3s and storage jobs then clone it, one after the other on the single runner: k3s.sh with its two build gates makes template 901, storage.sh makes template 902, and seal.sh seals each. The storage job then boots template 902 once as VM 903 with boot-test.sh and deletes that clone. The k3s manifest feeds a GitHub release, and one pull request in terraform carries the k3s and storage entries.">
 </p>
 
 `build.yml` runs on every push to `main` and by hand; a push that touches only Markdown files, `docs/` or
@@ -50,6 +50,7 @@ runner, in either order, each cloning template 900.
 | 6 | `storage` | `source-clone.pkr.hcl`, `scripts/storage.sh` | Packer clones 900 into VM 902. `storage.sh` installs the LIO target (`targetcli-fb`, held), LVM with stock activation off (`event_activation = 0` in the main system and every initramfs, `lvm2` held, `lvm2-monitor` and `blk-availability` masked), nftables, the node exporter and restic (with `python3-apt` for ansible's apt module), and fails if a compiler is present or `/usr/bin/restic version` does not run. |
 | 7 | all | `scripts/seal.sh` | Runs last in every build: resets the machine ID and the cloud-init state, and deletes the builder user and its sudoers file. Packer then turns the VM into a template. |
 | 8 | all | `build-{base,k3s,storage}.pkr.hcl` | Each `manifest` post-processor writes `packer-manifest.json` with an entry named after its source (`base`, `k3s`, `storage`): the template name and the release tag, and for k3s the i915 release and its kernel series. |
+| 9 | `storage` | `build-boot-test.pkr.hcl`, `scripts/boot-test.sh` | Packer clones 902 into VM 903, boots it once, checks cloud-init, the network, the kernel, LVM, the held packages and the iSCSI target, and deletes the clone. A red test fails the job, so terraform keeps its old `storage` entry. |
 
 Both gates in step 5 fail the build. Before the driver is installed, `k3s.sh` checks that the
 running kernel and every kernel under `/lib/modules` are on the pinned series, so a Debian kernel bump
@@ -67,7 +68,7 @@ selects by name. Merging the pull request is the only manual step.
 
 | The templates | |
 |---|---|
-| Name | `packer-<template>-debian-<Debian version>-<build timestamp>`; base is VM ID 900, k3s 901, storage 902 |
+| Name | `packer-<template>-debian-<Debian version>-<build timestamp>`; base is VM ID 900, k3s 901, storage 902; the boot test's clone is 903, and only for the length of the test |
 | Hardware | q35, CPU type `host`, a 4G virtio disk with discard on `local-zfs`, a virtio NIC on `vmbr0`, QEMU guest agent, cloud-init drive |
 | System | Debian 13, upgraded at build time, root login disabled, empty machine ID |
 | Network | netplan with systemd-networkd and systemd-resolved; ifupdown is removed |
@@ -123,6 +124,7 @@ so re-decide it with any host or guest driver change, and test OpenCL too.
 | `source-base.pkr.hcl` | The `proxmox-iso.base` source: Proxmox API, build VM hardware, ISO, boot command, preseed |
 | `source-clone.pkr.hcl` | The `proxmox-clone` source both clones share, cloned from the base; each clone build names it `k3s` or `storage` (`proxmox-clone.k3s`, `proxmox-clone.storage`) and sets its VM ID, name and description |
 | `build-base.pkr.hcl`, `build-k3s.pkr.hcl`, `build-storage.pkr.hcl` | Each template's provisioners in order and its `manifest` post-processor |
+| `build-boot-test.pkr.hcl`, `scripts/boot-test.sh` | The boot test of the storage template: a clone that is checked and deleted |
 | `config.pkr.hcl` | The Proxmox plugin pin, the template list (role to VM ID), the template names and release tags |
 | `variables.pkr.hcl` | Variable declarations and defaults: VM IDs, node, storage pools, bridge, build VM size |
 | `debian.auto.pkrvars.hcl` | The three pins: Debian ISO, guest i915 release, guest kernel series |
@@ -131,7 +133,7 @@ so re-decide it with any host or guest driver change, and test OpenCL too.
 | `scripts/seal.sh` | Seals every template: machine ID, cloud-init state, builder user |
 | `cloud-init/` | `cloud.cfg` and the datasource list that end up in `/etc/cloud` |
 | `scripts/merge-manifest.sh` | Merges every successful build's manifest entry by name into terraform's `packer-manifest.json` |
-| `scripts/i915_compat.py`, `scripts/tests/` | The compatibility checker (standard library only), its offline tests, the image layout tests and the manifest merge tests |
+| `scripts/i915_compat.py`, `scripts/tests/` | The compatibility checker (standard library only), its offline tests, the image layout tests, the manifest merge tests and the boot test's own tests |
 | `.github/required-status-checks.json` | The required status checks for `main`, kept in Git |
 | `renovate.json` | Renovate rules: GitHub Actions, the Packer plugin, and the i915 release held on its line |
 
