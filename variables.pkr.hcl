@@ -33,6 +33,11 @@ variable "storage_vm_id" {
   default = 902
 }
 
+variable "boot_test_vm_id" {
+  description = "The clone that build-boot-test.pkr.hcl boots and deletes."
+  default     = 903
+}
+
 variable "vm_name_prefix" {
   default = "packer"
 }

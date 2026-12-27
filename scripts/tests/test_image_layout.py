@@ -231,6 +231,23 @@ class TestImageLayout(unittest.TestCase):
         self.assertIn("cmp -s", script)  # each initrd's lvm.conf equals the checked one
         self.assertFalse([c for c in commands if "vgchange" in c])  # the image never activates a VG
 
+    def test_boot_test_build(self):
+        build = read("build-boot-test.pkr.hcl")
+        for key, value in (("name", '"boot-test"'), ("clone_vm_id", "var.storage_vm_id"),
+                           ("vm_id", "var.boot_test_vm_id"), ("vm_name", '"${var.vm_name_prefix}-boot-test"'),
+                           ("script", '"scripts/boot-test.sh"'), ("keep_input_artifact", "false")):
+            self.assertRegex(build, setting(key, value))
+        self.assertIn('post-processor "artifice"', build)  # packer then deletes the clone of a green test
+        self.assertNotIn('post-processor "manifest"', build)  # it must never become a manifest entry
+        self.assertNotRegex(build, r"(?m)^\s*tags\s*=")  # ansible's inventory groups VMs by tag
+        self.assertNotIn("seal.sh", build)
+        self.assertRegex(read("variables.pkr.hcl"), r'variable "boot_test_vm_id" {[^}]*default\s*=\s*903\s*}')
+        storage = workflow_jobs(read(".github/workflows/build.yml"))["storage"]
+        order = [storage.index(s) for s in ("-only='proxmox-clone.storage'", "-only='proxmox-clone.boot-test'",
+                                            "id: get-manifest")]
+        self.assertEqual(order, sorted(order))  # a red test fails the job before its manifest is handed on
+        self.assertNotIn("continue-on-error", storage)
+
     def test_build_workflow_order(self):
         text = read(".github/workflows/build.yml")
         jobs = workflow_jobs(text)
