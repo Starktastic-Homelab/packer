@@ -6,7 +6,6 @@ source "proxmox-clone" "clone" {
   insecure_skip_tls_verify = var.insecure_skip_tls_verify
   task_timeout             = "10m"
 
-  clone_vm_id             = var.base_vm_id
   os                      = "l26"
   scsi_controller         = var.scsi_controller
   cpu_type                = var.cpu_type

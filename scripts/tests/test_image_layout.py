@@ -101,6 +101,10 @@ class TestImageLayout(unittest.TestCase):
                 self.assertRegex(block[1], setting("vm_id", f"var.{role}_vm_id"))
                 self.assertRegex(block[1], setting("vm_name", f"local.vm_name.{role}"))
                 self.assertIn(f"Debian 13 {role} template", block[1])
+                self.assertRegex(block[1], setting("clone_vm_id", "var.base_vm_id"))
+                # Terraform sets upgrade = false for k3s itself; the storage VM inherits the template's ciupgrade.
+                self.assertEqual("cloud_init_disable_upgrade_packages" in block[1], role == "storage")
+        self.assertRegex(read("build-storage.pkr.hcl"), setting("cloud_init_disable_upgrade_packages", "true"))
         for role in ROLES:
             manifest = read(f"build-{role}.pkr.hcl").split('post-processor "manifest"')[1]
             with self.subTest(role=role):
@@ -123,7 +127,7 @@ class TestImageLayout(unittest.TestCase):
         source = read("source-clone.pkr.hcl")
         self.assertRegex(source, setting("ssh_username", "var.builder_creds.username"))
         self.assertNotRegex(source, r"ssh_password|ssh_private_key_file|ssh_agent_auth|ssh_keypair_name")
-        self.assertRegex(source, setting("clone_vm_id", "var.base_vm_id"))
+        self.assertNotRegex(source, r"(?m)^\s*clone_vm_id\s*=")  # set per build: a build cannot override it
         self.assertRegex(source, setting("task_timeout", '"10m"'))
         self.assertRegex(source, setting("cloud_init", "true"))
         self.assertRegex(source, setting("cloud_init_storage_pool", "var.disk_storage_pool"))
