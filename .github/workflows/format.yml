@@ -25,7 +25,7 @@ jobs:
         run: packer fmt -recursive .
 
       - name: Prettier
-        uses: creyD/prettier_action@v4.6
+        uses: creyD/prettier_action@v4.7.0
         with:
           prettier_options: --write **/*.{yaml,yml,json}
           no_commit: true
