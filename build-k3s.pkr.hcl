@@ -1,6 +1,7 @@
 build {
   source "source.proxmox-clone.clone" {
     name                 = "k3s"
+    clone_vm_id          = var.base_vm_id
     vm_id                = var.k3s_vm_id
     vm_name              = local.vm_name.k3s
     template_description = "Debian 13 k3s template - ${formatdate("YYYY-MM-DD.hh:mm:ss.ZZZ", timestamp())}"

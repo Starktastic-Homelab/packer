@@ -7,7 +7,8 @@ packer → terraform → ansible → apps; the system overview is `../CLAUDE.md`
 ## What runs live
 
 - **Every push to `main` is a real build** (`.github/workflows/build.yml`): the self-hosted runner builds the base
-  first (`packer build -force -only=...`), then k3s and storage, replacing templates 900, 901 and 902. The k3s
+  first (`packer build -force -only=...`), then k3s and storage, replacing templates 900, 901 and 902. The
+  storage job then boots 902 once as VM 903 (`build-boot-test.pkr.hcl`) and deletes that clone. The k3s
   job publishes a GitHub release, and one `packer-build-<run>` PR in `terraform` merges every built
   template's entry (k3s, storage) into terraform's manifest by name (`scripts/merge-manifest.sh`); a failed
   build keeps its old entry. Markdown files
@@ -28,6 +29,7 @@ PKR_VAR_proxmox_api_token_id=id PKR_VAR_proxmox_api_token_secret=secret \
 python3 scripts/tests/test_i915_compat.py    # offline; I915_COMPAT_LIVE=1 adds a live GitHub test
 python3 scripts/tests/test_image_layout.py   # offline; pins the three-image layout
 python3 scripts/tests/test_merge_manifest.py # offline; needs bash and jq
+python3 scripts/tests/test_boot_test.py      # offline; scripts/boot-test.sh against fake commands
 shellcheck scripts/*.sh
 shfmt -i 2 -ci -s -d scripts/
 pre-commit run --files <changed files>       # the packer-fmt hook rewrites the whole repo
@@ -57,7 +59,11 @@ what couldn't. "Validated" is not "built": only a real build proves the image, a
 - `seal.sh` runs last in every build and needs `skip_clean = true`: it deletes the user Packer is logged in as.
 - The clone source sets only `ssh_username`, so the plugin injects an ephemeral key through cloud-init. It must
   repeat the hardware settings: `proxmox-clone` re-applies its own (defaults otherwise).
-- `-force` deletes whatever VM holds 900, 901 or 902; confirm those IDs are free before a first build.
+- `-force` deletes the template that holds 900, 901 or 902. It refuses a plain VM ("not a template"), so a boot test
+  that was cut off (job cancelled, runner gone) leaves VM 903 behind and turns every later storage job red: stop and
+  destroy 903 by hand. Confirm that 903 is free before a first build.
+- After a red boot test, template 902 is the bad image and terraform's manifest still names the old one, so
+  terraform's clone check refuses to create the storage VM until a green build's PR merges.
 - restic and `python3-apt` are in the storage image (`scripts/storage.sh`), so a fresh storage root needs no apt
   download before its first export: ansible's `storage_vm` role finds restic at `/usr/bin/restic` and installs it
   only when an older image lacks it. The build runs `/usr/bin/restic version` and fails on a broken package.

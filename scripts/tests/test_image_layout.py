@@ -101,6 +101,10 @@ class TestImageLayout(unittest.TestCase):
                 self.assertRegex(block[1], setting("vm_id", f"var.{role}_vm_id"))
                 self.assertRegex(block[1], setting("vm_name", f"local.vm_name.{role}"))
                 self.assertIn(f"Debian 13 {role} template", block[1])
+                self.assertRegex(block[1], setting("clone_vm_id", "var.base_vm_id"))
+                # Terraform sets upgrade = false for k3s itself; the storage VM inherits the template's ciupgrade.
+                self.assertEqual("cloud_init_disable_upgrade_packages" in block[1], role == "storage")
+        self.assertRegex(read("build-storage.pkr.hcl"), setting("cloud_init_disable_upgrade_packages", "true"))
         for role in ROLES:
             manifest = read(f"build-{role}.pkr.hcl").split('post-processor "manifest"')[1]
             with self.subTest(role=role):
@@ -123,7 +127,7 @@ class TestImageLayout(unittest.TestCase):
         source = read("source-clone.pkr.hcl")
         self.assertRegex(source, setting("ssh_username", "var.builder_creds.username"))
         self.assertNotRegex(source, r"ssh_password|ssh_private_key_file|ssh_agent_auth|ssh_keypair_name")
-        self.assertRegex(source, setting("clone_vm_id", "var.base_vm_id"))
+        self.assertNotRegex(source, r"(?m)^\s*clone_vm_id\s*=")  # set per build: a build cannot override it
         self.assertRegex(source, setting("task_timeout", '"10m"'))
         self.assertRegex(source, setting("cloud_init", "true"))
         self.assertRegex(source, setting("cloud_init_storage_pool", "var.disk_storage_pool"))
@@ -226,6 +230,25 @@ class TestImageLayout(unittest.TestCase):
         self.assertIn("-path '*/etc/lvm/lvm.conf'", script)  # both unmkinitramfs layouts
         self.assertIn("cmp -s", script)  # each initrd's lvm.conf equals the checked one
         self.assertFalse([c for c in commands if "vgchange" in c])  # the image never activates a VG
+
+    def test_boot_test_build(self):
+        build = read("build-boot-test.pkr.hcl")
+        for key, value in (("name", '"boot-test"'), ("clone_vm_id", "var.storage_vm_id"),
+                           ("vm_id", "var.boot_test_vm_id"), ("vm_name", '"${var.vm_name_prefix}-boot-test"'),
+                           ("script", '"scripts/boot-test.sh"'),
+                           ("timeout", '"10m"'), ("keep_input_artifact", "false")):
+            self.assertRegex(build, setting(key, value))
+        self.assertIn('post-processor "artifice"', build)  # packer then deletes the clone of a green test
+        self.assertNotIn('post-processor "manifest"', build)  # it must never become a manifest entry
+        self.assertNotRegex(build, r"(?m)^\s*tags\s*=")  # ansible's inventory groups VMs by tag
+        self.assertNotIn("seal.sh", build)
+        self.assertRegex(read("variables.pkr.hcl"), r'variable "boot_test_vm_id" {[^}]*default\s*=\s*903\s*}')
+        storage = workflow_jobs(read(".github/workflows/build.yml"))["storage"]
+        order = [storage.index(s) for s in ("-only='proxmox-clone.storage'", "-only='proxmox-clone.boot-test'",
+                                            "id: get-manifest")]
+        self.assertEqual(order, sorted(order))  # a red test fails the job before its manifest is handed on
+        self.assertNotIn("continue-on-error", storage)
+        self.assertIn("timeout-minutes: 35\n", storage)  # above packer's own limits, so packer deletes the clone
 
     def test_build_workflow_order(self):
         text = read(".github/workflows/build.yml")
